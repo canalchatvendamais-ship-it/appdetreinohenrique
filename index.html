@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Log de Treinos</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        input {
+            -webkit-user-select: auto;
+            -moz-user-select: auto;
+            -ms-user-select: auto;
+            user-select: auto;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 min-h-screen">
+    <div id="root" class="min-h-screen"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const WorkoutLog = () => {
+          const [currentDay, setCurrentDay] = useState('');
+          const [workoutData, setWorkoutData] = useState({});
+          const [savedData, setSavedData] = useState({});
+
+          const workoutSchedules = {
+            segunda: {
+              name: 'SEGUNDA',
+              focus: 'Lower 1 - Glúteo/Isquio',
+              exercises: [
+                { name: 'Elevação Pélvica', muscle: 'Glúteos', sets: '4x8-10' },
+                { name: 'Stiff', muscle: 'Isquiotibiais', sets: '3x10-12' },
+                { name: 'Búlgaro', muscle: 'Glúteos', sets: '3x10' },
+                { name: 'Cadeira Abdutora', muscle: 'Abdutores', sets: '3x15' },
+                { name: 'Mesa Flexora', muscle: 'Isquiotibiais', sets: '3x12' }
+              ]
+            },
+            terca: {
+              name: 'TERÇA',
+              focus: 'Upper 1 - Costas/Peito/Bíceps',
+              exercises: [
+                { name: 'Puxada Alta', muscle: 'Costas', sets: '3x10-12' },
+                { name: 'Supino Inc.', muscle: 'Peito', sets: '3x10' },
+                { name: 'Remada Baixa', muscle: 'Costas', sets: '3x12' },
+                { name: 'Rosca Inc. 45º', muscle: 'Bíceps', sets: '4x10-12' },
+                { name: 'Rosca Martelo', muscle: 'Bíceps', sets: '3x10-12' },
+                { name: 'Abdominais Infra', muscle: 'Abdômen', sets: '3x15' }
+              ]
+            },
+            quinta: {
+              name: 'QUINTA',
+              focus: 'Lower 2 - Quad/Glúteo',
+              exercises: [
+                { name: 'Leg Press 45º', muscle: 'Quadríceps', sets: '4x10-12' },
+                { name: 'Agachamento', muscle: 'Glúteos', sets: '3x10' },
+                { name: 'Extensora', muscle: 'Quadríceps', sets: '3x12' },
+                { name: 'Elevação Pélvica Cabo', muscle: 'Glúteos', sets: '3x15' },
+                { name: 'Panturrilha', muscle: 'Panturrilhas', sets: '4x15' }
+              ]
+            },
+            sexta: {
+              name: 'SEXTA',
+              focus: 'Push - Ombro/Peito/Tríceps',
+              exercises: [
+                { name: 'Desenvolvimento', muscle: 'Ombros', sets: '3x10' },
+                { name: 'Supino Reto', muscle: 'Peito', sets: '3x10' },
+                { name: 'Elevação Lateral', muscle: 'Ombros', sets: '4x12-15' },
+                { name: 'Tríceps Corda', muscle: 'Tríceps', sets: '3x12' },
+                { name: 'Tríceps Testa', muscle: 'Tríceps', sets: '3x10' },
+                { name: 'Abdominais Supra', muscle: 'Abdômen', sets: '3x15' }
+              ]
+            },
+            sabado: {
+              name: 'SÁBADO',
+              focus: 'Pull - Costas/Bíceps Ênfase',
+              exercises: [
+                { name: 'Remada Curvada', muscle: 'Costas', sets: '3x10' },
+                { name: 'Puxada Supinada', muscle: 'Costas', sets: '3x10' },
+                { name: 'Rosca Direta W', muscle: 'Bíceps', sets: '4x8-10' },
+                { name: 'Rosca Concentrada', muscle: 'Bíceps', sets: '3x12' },
+                { name: 'Crucifixo Inverso', muscle: 'Ombros', sets: '3x15' },
+                { name: 'Prancha', muscle: 'Abdômen', sets: '3x60s' }
+              ]
+            }
+          };
+
+          useEffect(() => {
+            const saved = localStorage.getItem('workoutLogData');
+            if (saved) {
+              setSavedData(JSON.parse(saved));
+            }
+          }, []);
+
+          const handleDayInput = (day) => {
+            const dayKey = day.toLowerCase();
+            if (workoutSchedules[dayKey]) {
+              setCurrentDay(dayKey);
+              const schedule = workoutSchedules[dayKey];
+              const initialData = schedule.exercises.map(ex => ({
+                ...ex,
+                previousWeight: savedData[`${dayKey}_${ex.name}`]?.weight || '',
+                previousReps: savedData[`${dayKey}_${ex.name}`]?.reps || '',
+                currentWeight: '',
+                currentReps: ''
+              }));
+              setWorkoutData(initialData);
+            }
+          };
+
+          const handleInputChange = (index, field, value) => {
+            const updatedData = [...workoutData];
+            updatedData[index][field] = value;
+            setWorkoutData(updatedData);
+          };
+
+          const saveWorkout = () => {
+            const newSavedData = { ...savedData };
+            workoutData.forEach(ex => {
+              newSavedData[`${currentDay}_${ex.name}`] = {
+                weight: ex.currentWeight,
+                reps: ex.currentReps
+              };
+            });
+            setSavedData(newSavedData);
+            localStorage.setItem('workoutLogData', JSON.stringify(newSavedData));
+            alert('Treino salvo com sucesso!');
+          };
+
+          const getDayName = (key) => {
+            return workoutSchedules[key]?.name || '';
+          };
+
+          const getDayFocus = (key) => {
+            return workoutSchedules[key]?.focus || '';
+          };
+
+          return (
+            <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 p-4 pb-20">
+              <div className="max-w-4xl mx-auto">
+                <div className="text-center mb-6">
+                  <h1 className="text-3xl font-bold text-white mb-2">Log de Treinos</h1>
+                  <p className="text-blue-200 text-sm">Perfil: 1,64m | 75kg | Foco: Glúteos e Bíceps</p>
+                </div>
+
+                <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-4 mb-6 border border-white/20">
+                  <div className="flex flex-col gap-3 mb-4">
+                    <input
+                      type="text"
+                      placeholder="Digite o dia (ex: Segunda, Terça...)"
+                      className="w-full px-4 py-3 rounded-lg border border-white/30 bg-white/10 text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-blue-400 text-center"
+                      onKeyPress={(e) => {
+                        if (e.key === 'Enter') {
+                          handleDayInput(e.target.value);
+                        }
+                      }}
+                    />
+                    <button
+                      onClick={() => {
+                        const input = document.querySelector('input');
+                        if (input && input.value) {
+                          handleDayInput(input.value);
+                        }
+                      }}
+                      className="px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors duration-200"
+                    >
+                      Carregar Treino
+                    </button>
+                  </div>
+
+                  {currentDay && workoutSchedules[currentDay] && (
+                    <div className="bg-white/10 rounded-xl p-4 border border-white/20">
+                      <div className="mb-4">
+                        <h2 className="text-xl font-bold text-white mb-1">
+                          {getDayName(currentDay)}
+                        </h2>
+                        <p className="text-blue-200 text-sm">Foco: {getDayFocus(currentDay)}</p>
+                      </div>
+
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-white text-sm">
+                          <thead>
+                            <tr className="border-b border-white/30">
+                              <th className="text-left py-2 px-2 font-semibold text-xs">Exercício</th>
+                              <th className="text-left py-2 px-2 font-semibold text-xs">Músculo</th>
+                              <th className="text-left py-2 px-2 font-semibold text-xs">Carga Ant.</th>
+                              <th className="text-left py-2 px-2 font-semibold text-xs">Carga</th>
+                              <th className="text-left py-2 px-2 font-semibold text-xs">Reps</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {workoutData.map((ex, index) => (
+                              <tr key={index} className="border-b border-white/20">
+                                <td className="py-2 px-2">
+                                  <div className="font-medium">{ex.name}</div>
+                                  <div className="text-xs text-blue-200">{ex.sets}</div>
+                                </td>
+                                <td className="py-2 px-2 text-blue-200 text-xs">{ex.muscle}</td>
+                                <td className="py-2 px-2 text-gray-300 text-xs">{ex.previousWeight || '-'}</td>
+                                <td className="py-2 px-2">
+                                  <input
+                                    type="text"
+                                    value={ex.currentWeight}
+                                    onChange={(e) => handleInputChange(index, 'currentWeight', e.target.value)}
+                                    className="w-16 px-2 py-1 rounded bg-white/10 border border-white/30 text-white focus:outline-none focus:ring-1 focus:ring-blue-400 text-center"
+                                    placeholder="kg"
+                                  />
+                                </td>
+                                <td className="py-2 px-2">
+                                  <input
+                                    type="text"
+                                    value={ex.currentReps}
+                                    onChange={(e) => handleInputChange(index, 'currentReps', e.target.value)}
+                                    className="w-16 px-2 py-1 rounded bg-white/10 border border-white/30 text-white focus:outline-none focus:ring-1 focus:ring-blue-400 text-center"
+                                    placeholder="reps"
+                                  />
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      <div className="mt-4 flex justify-center">
+                        <button
+                          onClick={saveWorkout}
+                          className="px-6 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium transition-colors duration-200 text-sm"
+                        >
+                          Salvar Treino
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  {Object.entries(workoutSchedules).map(([key, schedule]) => (
+                    <div
+                      key={key}
+                      onClick={() => handleDayInput(schedule.name)}
+                      className="bg-white/10 backdrop-blur-lg rounded-xl p-3 border border-white/20 hover:bg-white/20 cursor-pointer transition-all duration-200"
+                    >
+                      <h3 className="text-lg font-bold text-white mb-1">{schedule.name}</h3>
+                      <p className="text-xs text-blue-200 mb-2">{schedule.focus}</p>
+                      <div className="text-xs text-gray-300 space-y-1">
+                        {schedule.exercises.slice(0, 2).map((ex, idx) => (
+                          <div key={idx} className="flex justify-between">
+                            <span>{ex.name}</span>
+                          </div>
+                        ))}
+                        {schedule.exercises.length > 2 && (
+                          <div className="text-gray-400">+{schedule.exercises.length - 2} mais</div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<WorkoutLog />);
+    </script>
+</body>
+</html>
+
